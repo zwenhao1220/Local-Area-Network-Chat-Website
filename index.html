@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>局域网聊天室</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f0f2f5;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+        }
+
+        /* 登录卡片 */
+        .login-container {
+            background: #ffffff;
+            padding: 40px 32px;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.02);
+            text-align: center;
+            width: 100%;
+            max-width: 360px;
+            transition: all 0.2s ease;
+        }
+
+        .login-container h2 {
+            color: #1e293b;
+            font-weight: 600;
+            font-size: 28px;
+            letter-spacing: -0.3px;
+            margin-bottom: 28px;
+        }
+
+        .login-container input {
+            width: 100%;
+            padding: 14px 18px;
+            margin: 12px 0;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 60px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .login-container input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+
+        .login-container button {
+            width: 100%;
+            padding: 14px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 60px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .login-container button:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .login-container button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 13px;
+            margin-top: 12px;
+            font-weight: 500;
+        }
+
+        .login-container p {
+            color: #64748b;
+            margin-top: 20px;
+            font-size: 12px;
+        }
+
+        /* 聊天室主容器 */
+        .chat-room {
+            display: flex;
+            width: 100%;
+            max-width: 1400px;
+            height: 90vh;
+            background: #ffffff;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.03);
+            transition: all 0.2s;
+        }
+
+        /* 侧边栏 — 在线用户（大屏幕常规显示） */
+        .sidebar {
+            width: 280px;
+            background: #fafcff;
+            padding: 24px 16px;
+            color: #1e293b;
+            border-right: 1px solid #eef2f6;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-left: 8px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar h3:before {
+            content: "👥";
+            font-size: 20px;
+            font-weight: normal;
+        }
+
+        .online-list {
+            list-style: none;
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .online-list li {
+            padding: 10px 14px;
+            margin: 6px 0;
+            background: #ffffff;
+            border-radius: 40px;
+            font-size: 15px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            color: #1f2937;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.02);
+            border: 1px solid #eef2ff;
+            transition: all 0.15s;
+        }
+
+        .online-list li::before {
+            content: "●";
+            color: #10b981;
+            margin-right: 12px;
+            font-size: 12px;
+            text-shadow: 0 0 2px rgba(16,185,129,0.5);
+        }
+
+        /* 移动端：侧边栏改为底部可展开面板 + 顶部快速人数显示 */
+        .mobile-online-toggle {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            cursor: pointer;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mobile-online-panel {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 24px 24px 0 0;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+            z-index: 200;
+            max-height: 50vh;
+            overflow-y: auto;
+            padding: 20px;
+            transition: transform 0.3s;
+            transform: translateY(100%);
+        }
+
+        .mobile-online-panel.show {
+            transform: translateY(0);
+        }
+
+        .mobile-online-panel h3 {
+            margin-bottom: 16px;
+            font-size: 18px;
+            color: #0f172a;
+        }
+
+        .mobile-online-panel .close-panel {
+            float: right;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #64748b;
+        }
+
+        /* 聊天区域 */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            min-width: 0; /* 防止flex溢出 */
+        }
+
+        /* 消息列表 */
+        .message-list {
+            flex: 1;
+            padding: 20px 20px;
+            overflow-y: auto;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* 普通消息气泡 */
+        .message {
+            max-width: 75%;
+            padding: 10px 18px;
+            border-radius: 24px;
+            line-height: 1.45;
+            font-size: 15px;
+            word-wrap: break-word;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.03);
+        }
+
+        .message.others {
+            background: #f1f5f9;
+            color: #0f172a;
+            align-self: flex-start;
+            border-bottom-left-radius: 6px;
+        }
+
+        .message.self {
+            background: #3b82f6;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 6px;
+        }
+
+        .message-header {
+            font-size: 12px;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .message.self .message-header {
+            color: #e0f2fe;
+        }
+
+        .message.others .message-header {
+            color: #475569;
+        }
+
+        /* 系统消息 */
+        .system-message {
+            text-align: center;
+            color: #6c86a3;
+            background: #f8fafc;
+            font-size: 12px;
+            padding: 6px 14px;
+            border-radius: 30px;
+            width: fit-content;
+            max-width: 90%;
+            margin: 6px auto;
+            letter-spacing: 0.3px;
+            font-weight: 500;
+        }
+
+        /* 输入区域 */
+        .input-area {
+            display: flex;
+            padding: 16px 20px;
+            background: #ffffff;
+            border-top: 1px solid #eef2f6;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 60px;
+            background: #ffffff;
+            color: #0f172a;
+            font-size: 15px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .input-area input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+
+        .input-area button {
+            background: #3b82f6;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .input-area button:active {
+            transform: scale(0.97);
+        }
+
+        .input-area button:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        /* 响应式布局增强 */
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+                background: #ffffff;
+            }
+            .chat-room {
+                border-radius: 0;
+                height: 100vh;
+                box-shadow: none;
+            }
+            /* 隐藏原有的侧边栏，改用浮动按钮+底部面板 */
+            .sidebar {
+                display: none;
+            }
+            .mobile-online-toggle {
+                display: flex;
+            }
+            .message {
+                max-width: 85%;
+                font-size: 14px;
+            }
+            .message-list {
+                padding: 16px 12px;
+            }
+            .input-area {
+                padding: 12px 16px;
+                gap: 8px;
+            }
+            .input-area input {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+            .input-area button {
+                padding: 8px 20px;
+                font-size: 14px;
+            }
+            .system-message {
+                font-size: 11px;
+                padding: 4px 12px;
+            }
+            .login-container {
+                margin: 16px;
+                padding: 32px 24px;
+                border-radius: 28px;
+            }
+        }
+
+        /* 平板小屏折中显示：侧边栏宽度减小 */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .sidebar {
+                width: 220px;
+            }
+            .message {
+                max-width: 80%;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div id="app">
+    <!-- 登录界面 -->
+    <div class="login-container" v-if="!loggedIn">
+        <h2>💬 局域网聊天室</h2>
+        <input type="text" v-model="nickname" placeholder="输入昵称，例如：张三" @keyup.enter="login" :disabled="connecting">
+        <button @click="login" :disabled="connecting">{{ connecting ? '连接中...' : '进入聊天室' }}</button>
+        <div class="error-msg" v-if="errorMsg">{{ errorMsg }}</div>
+
+    </div>
+
+    <!-- 聊天主界面 -->
+    <div class="chat-room" v-else>
+        <!-- 桌面侧边栏 -->
+        <div class="sidebar">
+            <h3>在线 · {{ onlineUsers.length }}</h3>
+            <ul class="online-list">
+                <li v-for="user in onlineUsers" :key="user">{{ user }}</li>
+            </ul>
+        </div>
+
+        <!-- 移动端浮动人数的按钮 -->
+        <button class="mobile-online-toggle" @click="toggleMobilePanel">
+            👥 在线 {{ onlineUsers.length }}
+        </button>
+        <!-- 移动端底部面板 -->
+        <div class="mobile-online-panel" :class="{ show: showMobilePanel }">
+            <button class="close-panel" @click="showMobilePanel = false">✕</button>
+            <h3>在线用户 · {{ onlineUsers.length }}</h3>
+            <ul style="list-style: none;">
+                <li v-for="user in onlineUsers" :key="user" style="padding: 10px 0; border-bottom: 1px solid #eef2f6;">{{ user }}</li>
+            </ul>
+        </div>
+
+        <div class="chat-area">
+            <div class="message-list" ref="messageList">
+                <div v-for="(msg, idx) in messages" :key="idx">
+                    <div v-if="msg.type === 'SYSTEM'" class="system-message">
+                        {{ msg.timeStr }} &nbsp; {{ msg.message }}
+                    </div>
+                    <div v-else :class="['message', msg.isSelf ? 'self' : 'others']">
+                        <div class="message-header">
+                            <span>{{ msg.nickname }}</span>
+                            <span>{{ msg.timeStr }}</span>
+                        </div>
+                        <div>{{ msg.message }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="input-area">
+                <input type="text" v-model="inputMsg" placeholder="输入消息..." @keyup.enter="sendMessage" :disabled="!connected">
+                <button @click="sendMessage" :disabled="!connected">发送</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            loggedIn: false,
+            connecting: false,
+            connected: false,
+            nickname: '',
+            errorMsg: '',
+            ws: null,
+            messages: [],
+            onlineUsers: [],
+            inputMsg: '',
+            showMobilePanel: false   // 控制移动端在线面板
+        },
+        methods: {
+            toggleMobilePanel() {
+                this.showMobilePanel = !this.showMobilePanel;
+            },
+            login() {
+                let nick = this.nickname.trim();
+                if (nick === '') {
+                    this.errorMsg = '昵称不能为空';
+                    return;
+                }
+                this.errorMsg = '';
+                this.connecting = true;
+
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}/ws?nickname=${encodeURIComponent(nick)}`;
+                this.ws = new WebSocket(wsUrl);
+
+                this.ws.onopen = () => {
+                    this.connected = true;
+                    this.loggedIn = true;
+                    this.connecting = false;
+                    this.loadHistory();
+                };
+
+                this.ws.onmessage = (event) => {
+                    let data = JSON.parse(event.data);
+                    this.handleWebSocketMessage(data);
+                };
+
+                this.ws.onclose = (event) => {
+                    if (this.loggedIn) {
+                        alert('连接已断开，请刷新页面重试');
+                    } else {
+                        this.errorMsg = '连接失败：' + (event.reason || '服务器拒绝连接');
+                    }
+                    this.connected = false;
+                    this.loggedIn = false;
+                    this.connecting = false;
+                };
+
+                this.ws.onerror = () => {
+                    if (!this.loggedIn) {
+                        this.errorMsg = '无法连接到服务器，请确保服务端已启动且在同一局域网';
+                    }
+                    this.connecting = false;
+                };
+            },
+
+            loadHistory() {
+                axios.get('/api/history').then(res => {
+                    let history = res.data;
+                    this.messages = [];
+                    history.forEach(msg => {
+                        let item = {
+                            type: msg.type,
+                            message: msg.message,
+                            nickname: msg.nickname,
+                            timeStr: this.formatTime(new Date(msg.sendTime)),
+                            isSelf: (msg.nickname === this.nickname && msg.type !== 'SYSTEM')
+                        };
+                        this.messages.push(item);
+                    });
+                    this.scrollToBottom();
+                }).catch(err => {
+                    console.error('加载历史失败', err);
+                });
+            },
+
+            handleWebSocketMessage(data) {
+                if (data.type === 'CHAT') {
+                    let msgItem = {
+                        type: 'CHAT',
+                        nickname: data.nickname,
+                        message: data.message,
+                        timeStr: data.timeStr,
+                        isSelf: (data.nickname === this.nickname)
+                    };
+                    this.messages.push(msgItem);
+                    this.scrollToBottom();
+                }
+                else if (data.type === 'SYSTEM') {
+                    this.messages.push({
+                        type: 'SYSTEM',
+                        message: data.message,
+                        timeStr: data.timeStr
+                    });
+                    this.scrollToBottom();
+                }
+                else if (data.type === 'ONLINE_LIST') {
+                    this.onlineUsers = data.users;
+                }
+                else if (data.type === 'ERROR') {
+                    alert(data.message);
+                    this.ws.close();
+                }
+            },
+
+            sendMessage() {
+                let msg = this.inputMsg.trim();
+                if (msg === '') return;
+                if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                    this.ws.send(JSON.stringify({
+                        type: 'CHAT',
+                        message: msg
+                    }));
+                    this.inputMsg = '';
+                } else {
+                    alert('连接未就绪，请稍后再试');
+                }
+            },
+
+            formatTime(date) {
+                let h = date.getHours().toString().padStart(2,'0');
+                let m = date.getMinutes().toString().padStart(2,'0');
+                let s = date.getSeconds().toString().padStart(2,'0');
+                return `${h}:${m}:${s}`;
+            },
+
+            scrollToBottom() {
+                this.$nextTick(() => {
+                    let container = this.$refs.messageList;
+                    if (container) container.scrollTop = container.scrollHeight;
+                });
+            }
+        }
+    });
+</script>
+</body>
+</html>
